@@ -121,14 +121,13 @@ On Android the default player is the mpv app, which works differently:
   `make test-android`.
 - build: every target's archive, with the pinned Go version. Release
   candidates and releases use the release profile, and other builds fast. It
-  runs the Linux binary, and keeps the archives for a day as the run's
+  runs the x64 Linux binary, and keeps the archives for a day as the run's
   `release-all` artifact. On a branch the version is `0.0.0-dev+<commit>`.
-- check: extracts the macOS, Windows and Android archives and runs the binary,
-  on the oldest macOS and Windows runners. Each half of the universal2 binary
-  runs on its own architecture. Android's run in `termux-docker`,
-  which has Android's libc and linker with Termux's tools. It has neither
-  Android's seccomp filter nor its apps, so playback needs a real device or an
-  emulator.
+- check: extracts the other archives and runs the binary, on the oldest macOS
+  and x64 Windows runners. Each half of the universal2 binary runs on its own
+  architecture. Android's run in `termux-docker`, which has Android's libc and
+  linker with Termux's tools. It has neither Android's seccomp filter nor its
+  apps, so playback needs a real device or an emulator.
 
 The jobs use `.github/actions/setup`. It restores the newest Go module and
 build cache for the job, falling back to older commits and `go.sum` versions,

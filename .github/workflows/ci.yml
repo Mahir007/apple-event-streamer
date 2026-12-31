@@ -169,6 +169,13 @@ jobs:
             arch: amd64
           - name: windows amd64
             os: windows-2022
+            arch: amd64
+          - name: windows arm64
+            os: windows-11-arm
+            arch: arm64
+          - name: linux arm64
+            os: ubuntu-24.04-arm
+            arch: arm64
           - name: android amd64
             os: ubuntu-latest
             arch: amd64
@@ -203,19 +210,32 @@ jobs:
         shell: pwsh
         env:
           VERSION: ${{ needs.build.outputs.version }}
+          ARCH: ${{ matrix.arch }}
         run: |
-          $dir = "apple-event-streamer_$($env:VERSION)_windows-amd64"
+          $dir = "apple-event-streamer_$($env:VERSION)_windows-$($env:ARCH)"
           Expand-Archive "dist/$dir.zip" $env:RUNNER_TEMP
           Set-Location (Join-Path $env:RUNNER_TEMP $dir)
           Get-ChildItem
           $got = ./apple-event-streamer.exe --version
           Write-Output $got
-          if ($got -ne "apple-event-streamer $($env:VERSION) (windows/amd64)") {
+          if ($got -ne "apple-event-streamer $($env:VERSION) (windows/$($env:ARCH))") {
             Write-Output "::error::The binary says '$got'"
             exit 1
           }
+      - name: Check the Linux archive
+        if: startsWith(matrix.name, 'linux')
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          dir=apple-event-streamer_${VERSION}_linux-$ARCH
+          tar -xf "dist/$dir.tar.xz" -C "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/$dir"
+          ls -l
+          ./apple-event-streamer --version | tee version.txt
+          grep -qxF "apple-event-streamer $VERSION (linux/$ARCH)" version.txt
       - name: Check the Android archive
-        if: runner.os == 'Linux'
+        if: startsWith(matrix.name, 'android')
         env:
           VERSION: ${{ needs.build.outputs.version }}
           ARCH: ${{ matrix.arch }}
