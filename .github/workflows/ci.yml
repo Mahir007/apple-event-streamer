@@ -188,7 +188,7 @@ jobs:
             image: *termux-x86_64
           - name: android arm64
             # GitHub has no -latest label for its Arm runners.
-            os: ubuntu-24.04-arm
+            os: ubuntu-26.04-arm
             arch: arm64
             image: termux/termux-docker:aarch64@sha256:070632a59051dbaf9e3edc7d74cbdbac9d906c8cb65b91ece3af8186c3ea4f99
     runs-on: ${{ matrix.os }}
