@@ -45,6 +45,8 @@ Download the archive for your system, extract it and put
 | Linux x64 / arm64 | `…_linux-amd64.tar.xz`, `…_linux-arm64.tar.xz` | any distribution |
 | Android x64 / arm64 | `…_android-amd64.tar.xz`, `…_android-arm64.tar.xz` | Android 6 or later, Termux, the mpv app |
 
+The x64 archives need a processor with SSE4.2 (x86-64-v2).
+
 Each archive comes with a `.sha256` file. Check it with
 `sha256sum -c <archive>.sha256`, or `shasum -a 256 -c <archive>.sha256` on
 macOS. On macOS, see [Troubleshooting](#troubleshooting) if the app won't

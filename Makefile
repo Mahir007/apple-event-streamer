@@ -18,6 +18,10 @@ else
 $(error PROFILE is fast or release, not $(PROFILE))
 endif
 
+# The oldest CPUs the binaries run on.
+export GOAMD64 := v2
+export GOARM64 := v8.0
+
 GOBUILD := go build -trimpath -tags nethttpomithttp2 -gcflags '$(PROFILE_GCFLAGS)' \
 	-ldflags '$(PROFILE_LDFLAGS) -X main.version=$(VERSION)'
 BUILD   := CGO_ENABLED=0 $(GOBUILD)
@@ -31,10 +35,16 @@ ANDROID_NDK ?= $(ANDROID_HOME)/ndk/$(shell cat .ndk-version)
 ANDROID_API := 23
 ANDROID_BIN := $(ANDROID_NDK)/toolchains/llvm/prebuilt/$(shell uname -s | tr A-Z a-z)-x86_64/bin
 
+# CI's CPUs are newer than the minimum, so running a binary there doesn't show
+# what it was built for.
+# $(call checkcpu,OUTPUT)
+checkcpu = go version -m $(1) | grep -qE 'GOAMD64=v2$$|GOARM64=v8\.0$$' || \
+	{ echo "$(1) isn't built for x86-64-v2 or ARMv8.0"; exit 1; }
+
 # $(call androidbuild,GOARCH,OUTPUT)
-androidbuild = case $(1) in amd64) cpu=x86_64 ;; arm64) cpu=aarch64 ;; esac; \
+androidbuild = case $(1) in amd64) cpu=x86_64 march=x86-64-v2 ;; arm64) cpu=aarch64 march=armv8-a ;; esac; \
 	GOOS=android GOARCH=$(1) CGO_ENABLED=1 CC="$(ANDROID_BIN)/$$cpu-linux-android$(ANDROID_API)-clang" \
-	CGO_CFLAGS='$(PROFILE_CFLAGS)' $(GOBUILD) -o $(2) . && go run ./tools/androidelf $(2)
+	CGO_CFLAGS="$(PROFILE_CFLAGS) -march=$$march" $(GOBUILD) -o $(2) . && go run ./tools/androidelf $(2)
 
 # Task Manager shows the version resource's description as the process name.
 # The .syso exists only while that one build runs, so a stale version is never
@@ -65,13 +75,15 @@ dist:
 		echo "  $$out"; \
 		if [ $$arch = universal ]; then \
 			GOOS=darwin GOARCH=amd64 $(BUILD) -o dist/.thin/darwin-amd64 . && \
-			GOOS=darwin GOARCH=arm64 $(BUILD) -o dist/.thin/darwin-arm64 . && \
+			GOOS=darwin GOARCH=arm64 $(BUILD) -o dist/.thin/darwin-arm64 . || exit 1; \
+			for thin in dist/.thin/*; do $(call checkcpu,$$thin); done; \
 			go run ./tools/macuniversal -o $$out dist/.thin/darwin-amd64 dist/.thin/darwin-arm64 || exit 1; \
 		elif [ $$os = android ]; then \
 			$(call androidbuild,$$arch,$$out) || exit 1; \
 		else \
 			$(call gobuild,$$os,$$arch,$$out) || exit 1; \
 		fi; \
+		[ $$arch = universal ] || $(call checkcpu,$$out); \
 	done
 	@rm -rf dist/.thin
 

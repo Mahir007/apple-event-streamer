@@ -37,6 +37,11 @@ app runs on. The binaries are aligned for 16 KB pages. `make vet` and `make
 lint` only check `android/arm64`, because `android/amd64` won't type-check
 without cgo.
 
+Binaries are built for x86-64-v2 and ARMv8.0 CPUs. mpv does the heavy work, and
+a higher minimum would rule out devices the app supports, such as the Raspberry
+Pi 4 and older Android phones. `make dist` fails if a binary was built for
+anything else.
+
 There are two build profiles, chosen with `PROFILE`. `fast`, the default,
 doesn't optimise or inline (`-gcflags='all=-N -l'`) and keeps the symbol
 table and DWARF, for a debugger. `release` strips them (`-ldflags "-s -w"`).
