@@ -49,8 +49,8 @@ The x64 archives need a processor with SSE4.2 (x86-64-v2).
 
 Each archive comes with a `.sha256` file. Check it with
 `sha256sum -c <archive>.sha256`, or `shasum -a 256 -c <archive>.sha256` on
-macOS. On macOS, see [Troubleshooting](#troubleshooting) if the app won't
-open.
+macOS. If macOS or Windows won't open the app, see
+[Troubleshooting](#troubleshooting).
 
 On Android, extract the archive in Termux. `uname -m` says `aarch64` for arm64
 and `x86_64` for x64. Android 6 needs an `apt-android-5` build of Termux from
@@ -152,6 +152,11 @@ Install the [mpv app](https://github.com/mpv-android/mpv-android), or pass
 
 The app isn't notarized, so macOS blocks copies downloaded with a browser. Run
 `xattr -d com.apple.quarantine apple-event-streamer`, or download with `curl`.
+
+### Windows says it protected your PC
+
+The app isn't signed, so SmartScreen warns about it. Choose More info, then Run
+anyway.
 
 ### "the events page has no stream right now"
 
