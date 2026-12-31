@@ -1,9 +1,3 @@
-// Command androidelf clears the DF_1_PIE flag in Android executables, in place.
-// The linker sets it, and Android 6's dynamic linker doesn't know it, so it
-// prints "unsupported flags DT_FLAGS_1=0x8000001" every time the program runs.
-// Android doesn't need the flag: it only runs position-independent executables.
-//
-//	go run ./tools/androidelf FILE...
 package main
 
 import (
@@ -43,9 +37,11 @@ func run(path string) error {
 	return os.WriteFile(path, data, st.Mode())
 }
 
-// clearPIE clears DF_1_PIE in the dynamic table of a 64-bit little-endian ELF
-// file. A file with no dynamic table can't be an Android executable, so it's
-// an error, which stops a broken build from going unnoticed.
+// The NDK's linker sets DF_1_PIE. Android 6's dynamic linker doesn't know it,
+// and prints "unsupported flags DT_FLAGS_1=0x8000001" every time the program
+// runs. Android doesn't need the flag, as it only runs position-independent
+// executables. A file with no dynamic table can't be an Android executable, so
+// it's an error, which stops a broken build from going unnoticed.
 func clearPIE(data []byte) error {
 	f, err := elf.NewFile(bytes.NewReader(data))
 	if err != nil {

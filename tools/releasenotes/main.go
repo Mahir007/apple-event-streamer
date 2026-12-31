@@ -1,13 +1,3 @@
-// Command releasenotes prints the notes for a GitHub release as Markdown: the
-// tag's summary, a download table, the commits since the previous release
-// grouped by their Conventional Commits type, and the checksums. Run it in the
-// repository, with the release's .sha256 files, which name its archives.
-//
-// A pre-release lists the commits since the tag before it, of either kind. A
-// final release lists everything since the previous final release, so its
-// notes include its release candidates'.
-//
-//	go run ./tools/releasenotes TAG OWNER/REPO SHA256FILE...
 package main
 
 import (
@@ -36,8 +26,8 @@ var (
 	notInAnchor   = regexp.MustCompile(`[^\p{L}\p{N}_\- ]`)
 )
 
-// The files a release has, in the order of the download table: a glob for the
-// name, its system, and its link text, or "" for the file's name.
+// In the order of the download table. Without a link text, the link shows the
+// file's name.
 type kind struct{ glob, system, link string }
 
 var kinds = []kind{
@@ -50,11 +40,9 @@ var kinds = []kind{
 	{"*_android-arm64.tar.xz", "Android", "arm64"},
 }
 
-// Longer names for systems' rows in the download table.
 var rowNames = map[string]string{"macOS": "macOS (Apple silicon and Intel)"}
 
-// How to check a file on each system: the heading, the code block's language,
-// and the command, with {file} for the file's name.
+// {file} stands for the file's name.
 var checks = map[string]struct{ heading, lang, command string }{
 	"Windows": {"Windows, in PowerShell", "powershell", `$hash, $file = (Get-Content '{file}.sha256') -split '\s+'; (Get-FileHash $file).Hash -eq $hash`},
 	"macOS":   {"macOS", "sh", "shasum -a 256 -c '{file}.sha256'"},
@@ -62,8 +50,7 @@ var checks = map[string]struct{ heading, lang, command string }{
 	"Android": {"Android", "sh", "sha256sum -c '{file}.sha256'"},
 }
 
-// The sections with a heading, in order. Every other commit goes in a
-// collapsed one.
+// In order. Every other commit goes in a collapsed section.
 var sections = []struct{ key, title string }{
 	{"breaking", "⚠️ Breaking changes"},
 	{"feat", "✨ Features"},
@@ -112,7 +99,6 @@ func fail(err error) {
 	os.Exit(1)
 }
 
-// git runs git in dir and returns what it prints.
 func git(dir string, args ...string) (string, error) {
 	cmd := exec.Command("git", args...)
 	cmd.Dir = dir
@@ -125,8 +111,6 @@ func git(dir string, args ...string) (string, error) {
 	return string(out), nil
 }
 
-// previousTag returns the tag the release is compared with, or "" for the
-// first release.
 func previousTag(dir, tag string) string {
 	args := []string{"describe", "--tags", "--abbrev=0", "--match", "v*"}
 	if !strings.Contains(tag, "-") {
@@ -139,9 +123,8 @@ func previousTag(dir, tag string) string {
 	return strings.TrimSpace(out)
 }
 
-// tagMessage returns an annotated tag's message without its first line and
-// its signature. A lightweight tag has none: for-each-ref would give the
-// tagged commit's message instead.
+// A lightweight tag has no message: for-each-ref gives the tagged commit's
+// instead.
 func tagMessage(dir, tag string) (string, error) {
 	out, err := git(dir, "for-each-ref", "--format=%(objecttype)%00%(contents)", "refs/tags/"+tag)
 	if err != nil {
@@ -161,8 +144,6 @@ func tagMessage(dir, tag string) (string, error) {
 	return strings.TrimSpace(strings.Join(lines, "\n")), nil
 }
 
-// installHeading returns the README's first ## or ### heading about a quick
-// start, installing or downloading, or "".
 func installHeading(readme string) string {
 	fenced := false
 	for line := range strings.Lines(readme) {
@@ -176,19 +157,16 @@ func installHeading(readme string) string {
 	return ""
 }
 
-// anchor returns the id GitHub gives a heading.
+// The id GitHub gives a heading.
 func anchor(h string) string {
 	return strings.ReplaceAll(notInAnchor.ReplaceAllString(strings.ToLower(h), ""), " ", "-")
 }
 
-// A file in the release, from its line in a .sha256 file.
 type download struct {
 	name, system, link string
 	order              int
 }
 
-// downloads returns the archives the .sha256 files name, in the order of
-// kinds.
 func downloads(sums []string) ([]download, error) {
 	var found []download
 	for _, text := range sums {
@@ -215,13 +193,12 @@ func downloads(sums []string) ([]download, error) {
 	return found, nil
 }
 
-// A commit split into its Conventional Commits parts. A subject that doesn't
-// follow them has no type.
+// A subject that doesn't follow Conventional Commits has no type.
 type commit struct {
 	sha, subject             string
 	typ, scope, description  string
 	breaking                 string // the entry for a breaking change
-	revertsSHA, revertsTitle string // what a revert reverts
+	revertsSHA, revertsTitle string
 }
 
 func parseCommit(sha, subject, body string) commit {
@@ -245,9 +222,7 @@ func parseCommit(sha, subject, body string) commit {
 	return c
 }
 
-// breakingFooter returns the text of body's BREAKING CHANGE footer on one
-// line. The footer runs to a blank line or the next footer, such as
-// Co-Authored-By.
+// The footer runs to a blank line or the next footer, such as Co-Authored-By.
 func breakingFooter(body string) string {
 	var words []string
 	found := false
@@ -268,8 +243,8 @@ func breakingFooter(body string) string {
 	return strings.Join(words, " ")
 }
 
-// sentence capitalizes s's first word if it's a plain word, which a file name
-// or an option isn't.
+// A first word that isn't a plain word, such as a file name or an option,
+// stays as it is.
 func sentence(s string) string {
 	if plainWord.MatchString(s) {
 		return strings.ToUpper(s[:1]) + s[1:]
@@ -277,7 +252,6 @@ func sentence(s string) string {
 	return s
 }
 
-// section returns the key of the section c goes in, or "other".
 func (c commit) section() string {
 	switch {
 	case c.breaking != "":
@@ -291,8 +265,6 @@ func (c commit) section() string {
 	return "other"
 }
 
-// commits returns the commits in the release, oldest first, without the
-// reverted ones.
 func commits(dir, tag, previous string) ([]commit, error) {
 	rng := tag
 	if previous != "" {
@@ -312,8 +284,7 @@ func commits(dir, tag, previous string) ([]commit, error) {
 	return withoutReverts(found), nil
 }
 
-// withoutReverts leaves out each commit that a later one reverts, and the
-// revert. A revert of a commit from an earlier release stays.
+// A revert of a commit from an earlier release stays.
 func withoutReverts(log []commit) []commit {
 	skip := map[string]bool{}
 	for i, revert := range log {
@@ -345,8 +316,6 @@ func withoutReverts(log []commit) []commit {
 	return kept
 }
 
-// entry returns a list item with a link to the commit. Without text, it's the
-// commit's subject.
 func entry(c commit, url, text string) string {
 	if text == "" {
 		text = c.subject
@@ -359,8 +328,6 @@ func entry(c commit, url, text string) string {
 	return fmt.Sprintf("- %s ([`%s`](%s/commit/%s))", text, c.sha[:7], url, c.sha)
 }
 
-// groups splits the archives by key, keeping the order in which each key
-// first comes.
 func groups(archives []download, key func(download) string) [][]download {
 	var out [][]download
 	at := map[string]int{}

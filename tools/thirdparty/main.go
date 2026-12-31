@@ -1,9 +1,3 @@
-// Command thirdparty writes the licence notices of everything linked into
-// the release binaries: every non-main module compiled into any target
-// (found with `go list -deps`) plus the Go standard library and the Android
-// NDK's C startup code.
-//
-//	go run ./tools/thirdparty -o THIRD_PARTY_LICENSES
 package main
 
 import (
@@ -20,10 +14,9 @@ import (
 	"strings"
 )
 
-// targets must cover every platform a release binary is built for, since
-// some modules (e.g. x/sys/windows, termios) are only linked on some.
-// android/amd64 links the same modules as android/arm64, but go list can't
-// load it without cgo.
+// Some modules, such as x/sys/windows and termios, are only linked on some
+// targets. android/amd64 links the same modules as android/arm64, but go list
+// can't load it without cgo.
 var targets = []string{"linux/amd64", "linux/arm64", "android/arm64", "windows/amd64", "windows/arm64", "darwin/amd64", "darwin/arm64"}
 
 var licenseFile = regexp.MustCompile(`(?i)^(LICEN[CS]E|COPYING|NOTICE|PATENTS)([.-].*)?$`)
@@ -159,7 +152,7 @@ func run(out, pkg string) error {
 	return os.WriteFile(out, []byte(b.String()), 0o644)
 }
 
-// kind is a best-effort SPDX identifier for the summary table.
+// A best-effort SPDX identifier.
 func kind(m *module) string {
 	all := m.text
 	for _, f := range m.files {

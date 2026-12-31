@@ -13,28 +13,21 @@ import (
 	"time"
 )
 
-// MaxBody is the most Fetch and ReadLimited accept. Apple's pages and
-// playlists are well under 1 MiB.
+// Apple's pages and playlists are well under 1 MiB.
 const MaxBody = 16 << 20
 
-// Fetcher downloads Apple's pages and playlists. A failure that is likely
-// to be brief (a dropped or refused connection, a 5xx answer) is retried
-// once; timeouts are not, since the user has already waited for them.
 type Fetcher struct {
 	Client *http.Client
-	// Logf, if set, is told about retries.
-	Logf func(format string, a ...any)
+	Logf   func(format string, a ...any)
 
 	retryDelay time.Duration // tests shorten it; zero means one second
 }
 
-// Error is a failed download, worded for the user. Err is the cause.
 type Error struct {
-	// What names the document, e.g. "the Apple Events page".
-	What string
-	URL  string
-	Err  error
-	// Timeout is the client timeout, for wording timeouts.
+	// Names the document, such as "the Apple Events page".
+	What    string
+	URL     string
+	Err     error
 	Timeout time.Duration
 }
 
@@ -50,7 +43,6 @@ func (e *Error) Unwrap() error { return e.Err }
 
 var errTooLarge = fmt.Errorf("larger than %d MiB", MaxBody>>20)
 
-// statusError is a non-2xx answer.
 type statusError struct {
 	code   int
 	status string
@@ -58,7 +50,6 @@ type statusError struct {
 
 func (s *statusError) Error() string { return s.status }
 
-// cutOffError is a body that stopped arriving before it was complete.
 type cutOffError struct{ err error }
 
 func (c *cutOffError) Error() string { return "reading body: " + c.err.Error() }
@@ -111,7 +102,7 @@ func (e *Error) reason() string {
 	return e.Err.Error()
 }
 
-// retryable reports whether a second attempt might succeed.
+// Timeouts aren't retried, since the user has already waited for them.
 func retryable(err error) bool {
 	var (
 		status *statusError
@@ -134,9 +125,6 @@ func retryable(err error) bool {
 	return false
 }
 
-// Fetch GETs rawURL and returns the body. what names the document in errors
-// and log lines, e.g. "the Apple Events page". If ctx is cancelled the
-// context's error is returned as is.
 func (f *Fetcher) Fetch(ctx context.Context, what, rawURL string) ([]byte, error) {
 	body, err := f.get(ctx, rawURL)
 	if err != nil && ctx.Err() == nil && retryable(err) {
@@ -186,8 +174,6 @@ func (f *Fetcher) get(ctx context.Context, rawURL string) ([]byte, error) {
 	return body, err
 }
 
-// ReadLimited reads r to the end, failing if it holds more than MaxBody
-// bytes rather than silently using a truncated prefix.
 func ReadLimited(r io.Reader) ([]byte, error) {
 	b, err := io.ReadAll(io.LimitReader(r, MaxBody+1))
 	if err == nil && len(b) > MaxBody {

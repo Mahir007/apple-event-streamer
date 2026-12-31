@@ -1,4 +1,3 @@
-// Package sanitize makes untrusted text safe to print to a terminal.
 package sanitize
 
 import (
@@ -6,10 +5,8 @@ import (
 	"unicode"
 )
 
-// Text replaces control characters (including escape sequences' ESC, tabs
-// and line breaks), invalid UTF-8 and bidirectional overrides with U+FFFD,
-// so text from the network can't move the cursor, recolour or retitle the
-// terminal, or reorder what is shown.
+// Text from the network could otherwise move the cursor, recolour or retitle
+// the terminal, or reorder what is shown.
 func Text(s string) string {
 	if isClean(s) {
 		return s

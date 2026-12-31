@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// sh is the test system's shell. Android has no /bin.
+// Android has no /bin.
 var sh = func() string {
 	if runtime.GOOS == "android" {
 		return "/system/bin/sh"
@@ -19,7 +19,6 @@ var sh = func() string {
 	return "/bin/sh"
 }()
 
-// script writes an executable shell script standing in for the player.
 func script(t *testing.T, body string) *Player {
 	t.Helper()
 	p := filepath.Join(t.TempDir(), "player")

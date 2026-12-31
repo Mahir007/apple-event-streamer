@@ -35,8 +35,8 @@ runs:
     - uses: actions/setup-go@v7
       with:
         go-version-file: .go-version
-        # Caching is handled below: setup-go's own cache has no fallback
-        # keys, so any go.sum change would mean a cold build.
+        # setup-go's own cache has no fallback keys, so any go.sum change would
+        # mean a cold build.
         cache: false
 
     - name: Check toolchain
@@ -63,10 +63,8 @@ runs:
           echo "EOF"
         } >> "$GITHUB_OUTPUT"
 
-    # Restore the newest cache: same commit, else same go.sum, else any
-    # cache for this Go version. Go only rebuilds what changed and trims
-    # entries unused for a few days by itself. Saving is done by the
-    # workflow after a successful run on main (see ci.yml).
+    # An older cache is still useful: Go only rebuilds what changed, and trims
+    # entries unused for a few days by itself.
     - name: Restore Go caches
       id: go-cache
       uses: actions/cache/restore@v6

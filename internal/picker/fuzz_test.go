@@ -12,7 +12,6 @@ import (
 	"github.com/Mahir007/apple-event-streamer/internal/hls"
 )
 
-// keys are the presses the fuzzer sends, with the string the model sees.
 var keys = []struct {
 	msg  tea.KeyPressMsg
 	want string
@@ -66,10 +65,6 @@ func fuzzCatalogs(f *testing.F) []*catalog.Catalog {
 	return out
 }
 
-// FuzzPicker drives the model with arbitrary keys, clicks, wheel turns,
-// motion and resizes, checking after every event that the cursor is valid,
-// the view fits the terminal, clicks land on the row drawn there, and any
-// choice is a real stream matching the answers given.
 func FuzzPicker(f *testing.F) {
 	cats := fuzzCatalogs(f)
 	f.Add([]byte{0, 0, 1, 80, 24, 0, 4, 0, 4, 0, 4, 0, 4})
@@ -182,8 +177,6 @@ func checkModel(t *testing.T, m *model, p Preset) {
 	}
 }
 
-// checkClickTargets verifies every item hitbox sits on the row showing that
-// item, so a click selects what the user sees under the pointer.
 func checkClickTargets(t *testing.T, m *model) {
 	t.Helper()
 	lines, hits := m.layout()

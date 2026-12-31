@@ -1,8 +1,3 @@
-// Command macuniversal merges thin Mach-O executables into a universal
-// ("fat") binary, like `lipo -create`, so universal2 macOS builds can be
-// made on any OS.
-//
-//	go run ./tools/macuniversal -o out/app app-amd64 app-arm64
 package main
 
 import (
@@ -89,8 +84,8 @@ func load(path string) (slice, error) {
 	return s, nil
 }
 
-// write emits a fat_header followed by fat_arch records (all big-endian)
-// and the page-aligned slices.
+// A fat_header, then fat_arch records, all big-endian, then the page-aligned
+// slices.
 func write(w io.Writer, slices []slice) error {
 	const fatMagic = 0xcafebabe
 	header := []uint32{fatMagic, uint32(len(slices))}

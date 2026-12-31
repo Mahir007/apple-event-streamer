@@ -19,21 +19,15 @@ const (
 )
 
 var (
-	// loadTimeout is how long the mpv app gets to ask for the playlist. It can
-	// take a while to start on a slow device.
+	// The app can take a while to start on a slow device.
 	loadTimeout = time.Minute
-	// settleTime is how long to keep serving after the last request. Some
-	// builds of mpv fetch the playlist more than once while opening it.
+	// Some builds of mpv fetch the playlist more than once while opening it.
 	settleTime = 5 * time.Second
 )
 
-// OpenInApp serves playlist on 127.0.0.1, opens it in the mpv app and returns
-// once the app has fetched it. Android has no way to wait for the app to close
-// or to read its exit code, so playback carries on after this returns.
-//
-// The app can't be given a file: Termux's temporary folder is private to it,
-// and shared storage needs a permission granted in both apps. Over HTTP it
-// needs neither.
+// Android has no way to wait for the app to close or to read its exit code.
+// The app can't be given a file either: Termux's temporary folder is private
+// to it, and shared storage needs a permission granted in both apps.
 func (p *Player) OpenInApp(playlist []byte, title string, logf func(string, ...any)) (int, error) {
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -97,8 +91,8 @@ func playlistHandler(playlist []byte, fetched chan<- struct{}) http.Handler {
 	})
 }
 
-// intentArgs returns the am arguments that open url in the mpv app. An intent
-// can only carry a URI, a title and a few other fields, not mpv options.
+// An intent can only carry a URI, a title and a few other fields, not mpv
+// options.
 func intentArgs(url, title string) []string {
 	args := []string{"start", "-a", "android.intent.action.VIEW", "-t", hlsType, "-n", appComponent, "-d", url}
 	if title != "" {
@@ -107,7 +101,6 @@ func intentArgs(url, title string) []string {
 	return args
 }
 
-// amError finds a failure in am's output, given how it exited.
 func amError(out []byte, err error) error {
 	for _, line := range strings.Split(string(out), "\n") {
 		msg, ok := strings.CutPrefix(strings.TrimSpace(line), "Error: ")

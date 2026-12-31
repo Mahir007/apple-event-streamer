@@ -1,5 +1,3 @@
-// Package picker is the interactive, keyboard- and mouse-driven stream
-// chooser: video range › audio › subtitles › resolution › bitrate.
 package picker
 
 import (
@@ -19,41 +17,34 @@ import (
 	"github.com/Mahir007/apple-event-streamer/internal/sanitize"
 )
 
-// ErrCancelled is returned when the user quits without choosing.
 var ErrCancelled = errors.New("cancelled")
 
-// PanicError is returned when the picker panicked. Bubble Tea has already
-// restored the terminal; Value is the panic value and Trace is its report
-// with the stack, for the caller to show or not.
+// Bubble Tea has already restored the terminal by now. Trace is its report,
+// with the stack.
 type PanicError struct{ Value, Trace string }
 
 func (e *PanicError) Error() string { return "picker panicked: " + e.Value }
 
-// Header is shown above the menus.
 type Header struct {
 	Badge       string // e.g. "LIVE" or "VOD"
 	Live        bool
 	Description string
 }
 
-// Preset holds answers supplied on the command line; their steps are skipped.
 type Preset struct {
 	Range *catalog.Range
 	Audio *catalog.Audio
 	Subs  *catalog.Subs
-	// AskSubs shows the subtitles step (--subs). Without it, and without a
-	// Subs answer, no subtitles are included.
+	// Without it or an answer in Subs, no subtitles are included.
 	AskSubs   bool
 	MaxHeight int
 }
 
-// Result is the user's choice.
 type Result struct {
 	Stream *catalog.Stream
 	Subs   catalog.Subs
 }
 
-// Run shows the picker on stderr and returns the selection.
 func Run(c *catalog.Catalog, h Header, p Preset) (*Result, error) {
 	m := newModel(c, h, p)
 	prog := tea.NewProgram(m, tea.WithOutput(os.Stderr))
@@ -77,10 +68,8 @@ func Run(c *catalog.Catalog, h Header, p Preset) (*Result, error) {
 	return fm.result, nil
 }
 
-// captureStderr points os.Stderr at a pipe until the returned function is
-// called, which restores it and returns what was written. Bubble Tea writes
-// its panic report and stack there; the picker itself draws through the
-// *os.File given to WithOutput, which this doesn't touch.
+// Bubble Tea writes its panic report and stack to os.Stderr. The picker itself
+// draws through the *os.File given to WithOutput, which this doesn't touch.
 func captureStderr() (restore func() string) {
 	r, w, err := os.Pipe()
 	if err != nil {
@@ -101,7 +90,7 @@ func captureStderr() (restore func() string) {
 	}
 }
 
-// panicValue extracts the panic value from Bubble Tea's report:
+// Bubble Tea reports
 // "Caught panic:\r\n\r\n<value>\r\n\r\nRestoring terminal...".
 func panicValue(report string) string {
 	_, v, ok := strings.Cut(report, "Caught panic:\r\n\r\n")
@@ -173,7 +162,6 @@ func (m *model) filter() catalog.Filter {
 
 func (m *model) available(f catalog.Filter) bool { return len(m.cat.Select(f)) > 0 }
 
-// skipped reports whether kind is answered by a preset.
 func (m *model) skipped(k stepKind) bool {
 	switch k {
 	case stepRange:
@@ -186,7 +174,6 @@ func (m *model) skipped(k stepKind) bool {
 	return false
 }
 
-// steps lists the steps the user will actually see, for the "n/total" hint.
 func (m *model) steps() []stepKind {
 	var out []stepKind
 	for k := stepRange; k <= stepBitrate; k++ {
@@ -197,7 +184,6 @@ func (m *model) steps() []stepKind {
 	return out
 }
 
-// advance pushes the first unanswered step after from.
 func (m *model) advance(from stepKind) {
 	for k := from + 1; k <= stepBitrate; k++ {
 		if m.skipped(k) {
@@ -294,7 +280,6 @@ func (m *model) audioDetail(a catalog.Audio) string {
 	return ""
 }
 
-// move moves the cursor by delta over enabled items, wrapping around.
 func (s *step) move(delta int) {
 	n := len(s.items)
 	for i, c := 0, s.cursor; i < n; i++ {
@@ -306,7 +291,6 @@ func (s *step) move(delta int) {
 	}
 }
 
-// jump moves to the first enabled item at or after/before index i.
 func (s *step) jump(i, dir int) {
 	for ; i >= 0 && i < len(s.items); i += dir {
 		if !s.items[i].disabled {
@@ -454,7 +438,6 @@ const (
 	swipeGap = 150 * time.Millisecond
 )
 
-// wheel moves the cursor for one wheel event.
 func (m *model) wheel(dir int, now time.Time) {
 	if !touch {
 		m.top().move(dir)
@@ -469,8 +452,6 @@ func (m *model) wheel(dir int, now time.Time) {
 		m.top().move(dir)
 	}
 }
-
-// ---- rendering ----
 
 var (
 	accent      = lipgloss.Color("#2997FF")
@@ -509,18 +490,16 @@ type hitbox struct {
 // Optional lines, dropped in this order when the terminal is too short to
 // show them and a few items.
 const (
-	dropFooterGap   = iota + 1 // blank line above the help
-	dropHelp                   // key and mouse help
-	dropDescription            // event description and the blank after it
-	dropCrumbGap               // blank line after the breadcrumbs
-	dropButtons                // Back and Quit buttons
-	dropTitle                  // app title and badge
-	dropCrumbs                 // breadcrumbs
-	dropHints                  // "more" scroll hints
+	dropFooterGap = iota + 1 // blank line above the help
+	dropHelp
+	dropDescription // event description and the blank after it
+	dropCrumbGap    // blank line after the breadcrumbs
+	dropButtons
+	dropTitle
+	dropCrumbs
+	dropHints // "more" scroll hints
 )
 
-// fit returns how many optional lines to drop and how many items to show
-// so the view fits the terminal height.
 func (m *model) fit() (drop, vis int) {
 	n := len(m.top().items)
 	if m.height <= 0 {
@@ -532,7 +511,6 @@ func (m *model) fit() (drop, vis int) {
 	return drop, max(min(n, m.height-m.chrome(drop)), 1)
 }
 
-// chrome counts the lines other than items left after dropping drop parts.
 func (m *model) chrome(drop int) int {
 	n := 1 // step title
 	for _, part := range []struct{ level, lines int }{
@@ -546,11 +524,9 @@ func (m *model) chrome(drop int) int {
 	return n
 }
 
-// touch makes the help describe a touch screen. Termux sends a swipe as the
-// wheel, and keeps right-click for its own menu.
+// Termux sends a swipe as the wheel, and keeps right-click for its own menu.
 var touch = runtime.GOOS == "android"
 
-// help returns the key and mouse help, wrapped to the terminal's width.
 func (m *model) help() []string {
 	const sep = " · "
 	parts := []string{"↑/↓ move", "enter select", "← back", "q quit"}
@@ -627,7 +603,6 @@ func (m *model) layout() ([]string, []hitbox) {
 	}
 	lines = append(lines, " "+stepStyle.Render(stepTitles[s.kind])+dimStyle.Render(fmt.Sprintf("  %d/%d", pos, len(steps))))
 
-	// Keep the cursor inside the scroll window.
 	if s.cursor < s.offset {
 		s.offset = s.cursor
 	}

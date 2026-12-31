@@ -106,8 +106,6 @@ func TestKeepFolderPermission(t *testing.T) {
 	}
 }
 
-// TestRun goes through run without a player: reading a local playlist,
-// choosing with presets, sweeping old playlists and writing the new one.
 func TestRun(t *testing.T) {
 	tmp := t.TempDir()
 	for _, env := range []string{"TMPDIR", "TMP", "TEMP"} {

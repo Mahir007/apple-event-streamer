@@ -1,8 +1,5 @@
-// Package hls parses and writes HLS multivariant ("master") playlists.
-//
-// Only the subset of RFC 8216 needed to pick a single rendition is
-// implemented: EXT-X-MEDIA, EXT-X-STREAM-INF and a few session-level tags.
-// Attribute order is preserved so re-emitted tags look like the originals.
+// Only the part of RFC 8216 needed to pick a single rendition is implemented:
+// EXT-X-MEDIA, EXT-X-STREAM-INF and a few session-level tags.
 package hls
 
 import (
@@ -16,18 +13,15 @@ import (
 	"unicode"
 )
 
-// Attr is a single attribute from an HLS attribute list.
 type Attr struct {
 	Key    string
 	Value  string
 	Quoted bool
 }
 
-// AttrList is an ordered HLS attribute list (KEY=VALUE,KEY="VALUE",...).
+// Ordered, so that rewritten tags look like the originals.
 type AttrList []Attr
 
-// ParseAttrs parses an attribute list such as the text after
-// "#EXT-X-STREAM-INF:".
 func ParseAttrs(s string) AttrList {
 	var attrs AttrList
 	for len(s) > 0 {
@@ -63,7 +57,6 @@ func ParseAttrs(s string) AttrList {
 	return attrs
 }
 
-// Get returns the value of key, or "" if absent.
 func (l AttrList) Get(key string) string {
 	for _, a := range l {
 		if a.Key == key {
@@ -73,7 +66,6 @@ func (l AttrList) Get(key string) string {
 	return ""
 }
 
-// Has reports whether key is present.
 func (l AttrList) Has(key string) bool {
 	for _, a := range l {
 		if a.Key == key {
@@ -83,8 +75,6 @@ func (l AttrList) Has(key string) bool {
 	return false
 }
 
-// With returns a copy of l with key set to value. Existing keys keep their
-// position; new keys are appended.
 func (l AttrList) With(key, value string, quoted bool) AttrList {
 	out := make(AttrList, len(l), len(l)+1)
 	copy(out, l)
@@ -97,7 +87,6 @@ func (l AttrList) With(key, value string, quoted bool) AttrList {
 	return append(out, Attr{Key: key, Value: value, Quoted: quoted})
 }
 
-// Without returns a copy of l with key removed.
 func (l AttrList) Without(key string) AttrList {
 	out := make(AttrList, 0, len(l))
 	for _, a := range l {
@@ -127,7 +116,6 @@ func (l AttrList) String() string {
 	return b.String()
 }
 
-// Media is an EXT-X-MEDIA rendition (audio, subtitles, ...).
 type Media struct {
 	Attrs AttrList
 }
@@ -139,12 +127,10 @@ func (m *Media) Name() string     { return m.Attrs.Get("NAME") }
 func (m *Media) URI() string      { return m.Attrs.Get("URI") }
 func (m *Media) Channels() string { return m.Attrs.Get("CHANNELS") }
 
-// DescribesVideo reports whether the rendition is an audio description track.
 func (m *Media) DescribesVideo() bool {
 	return strings.Contains(m.Attrs.Get("CHARACTERISTICS"), "public.accessibility.describes-video")
 }
 
-// Variant is an EXT-X-STREAM-INF entry and its URI.
 type Variant struct {
 	Attrs AttrList
 	URI   string
@@ -157,16 +143,12 @@ func (v *Variant) FrameRate() string       { return v.Attrs.Get("FRAME-RATE") }
 func (v *Variant) AudioGroup() string      { return v.Attrs.Get("AUDIO") }
 func (v *Variant) SubtitleGroup() string   { return v.Attrs.Get("SUBTITLES") }
 
-// Codecs returns the CODECS attribute split on commas.
 func (v *Variant) Codecs() []string { return splitList(v.Attrs.Get("CODECS")) }
 
-// SupplementalCodecs returns the SUPPLEMENTAL-CODECS attribute split on commas.
 func (v *Variant) SupplementalCodecs() []string {
 	return splitList(v.Attrs.Get("SUPPLEMENTAL-CODECS"))
 }
 
-// Resolution returns the RESOLUTION attribute as width and height, or
-// zeros when it is missing or invalid.
 func (v *Variant) Resolution() (w, h int) {
 	fmt.Sscanf(v.Attrs.Get("RESOLUTION"), "%dx%d", &w, &h)
 	if w <= 0 || h <= 0 {
@@ -175,7 +157,6 @@ func (v *Variant) Resolution() (w, h int) {
 	return w, h
 }
 
-// Master is a parsed multivariant playlist.
 type Master struct {
 	Version             string
 	IndependentSegments bool
@@ -183,12 +164,10 @@ type Master struct {
 	Variants            []*Variant
 }
 
-// ErrNotMaster is returned when the input is not a multivariant playlist.
 var ErrNotMaster = errors.New("not an HLS multivariant playlist")
 
-// Parse reads a multivariant playlist. Relative URIs are resolved against
-// base when it is non-nil. Lines before #EXTM3U are ignored so captured
-// output with a stray prompt line still parses.
+// Lines before #EXTM3U are ignored, so captured output with a stray prompt
+// line still parses.
 func Parse(r io.Reader, base *url.URL) (*Master, error) {
 	sc := bufio.NewScanner(r)
 	sc.Buffer(make([]byte, 64*1024), 4*1024*1024)
@@ -250,9 +229,7 @@ func Parse(r io.Reader, base *url.URL) (*Master, error) {
 
 var lineBreaks = strings.NewReplacer("\r", " ", "\n", " ")
 
-// Encode writes m as a multivariant playlist. header lines are written as
-// "## " comments after the session tags; line breaks in them become spaces
-// so they can't start uncommented lines.
+// Line breaks in header become spaces, so they can't start uncommented lines.
 func (m *Master) Encode(w io.Writer, header ...string) error {
 	bw := bufio.NewWriter(w)
 	bw.WriteString("#EXTM3U\n")
@@ -299,8 +276,7 @@ func splitList(s string) []string {
 	return parts
 }
 
-// atoi parses the leading digits of s; it returns 0 for values too large
-// for an int64 rather than wrapping around.
+// Values too large for an int64 give 0 rather than wrapping around.
 func atoi(s string) int64 {
 	var n int64
 	for _, c := range s {

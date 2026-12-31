@@ -14,8 +14,6 @@ import (
 	"time"
 )
 
-// server answers with handlers[0] for the first request, handlers[1] for
-// the second and so on, repeating the last; it counts requests.
 func server(t *testing.T, handlers ...http.HandlerFunc) (url string, requests *atomic.Int32) {
 	t.Helper()
 	requests = new(atomic.Int32)
@@ -33,7 +31,6 @@ func status(code int) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(code) }
 }
 
-// cutOff promises 100 bytes, sends 4 and drops the connection.
 func cutOff(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Length", "100")
 	w.Write([]byte("part"))
@@ -42,7 +39,6 @@ func cutOff(w http.ResponseWriter, r *http.Request) {
 	conn.Close()
 }
 
-// slow sends headers and part of the body, then stalls past the timeout.
 func slow(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Length", "100")
 	w.Write([]byte("part"))
@@ -159,9 +155,7 @@ func TestFetchTooLarge(t *testing.T) {
 	}
 }
 
-// TestFetchCancelDuringRetry checks Ctrl+C during the pause before a retry
-// returns at once with the context's error, which main treats as an
-// interrupt rather than a failure.
+// main treats the context's error as an interrupt rather than a failure.
 func TestFetchCancelDuringRetry(t *testing.T) {
 	u, n := server(t, status(503))
 	f := fetcher(time.Second)

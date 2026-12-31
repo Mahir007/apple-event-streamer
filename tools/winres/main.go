@@ -1,10 +1,3 @@
-// Command winres writes a COFF object (.syso) holding a Windows version
-// resource. The Go linker embeds a package's .syso files, and Windows shows
-// the resource's FileDescription as the process name in Task Manager and its
-// fields in the executable's Properties › Details tab.
-//
-//	go run ./tools/winres -arch amd64 -version v1.2.3 -name app \
-//		-description "App" -o rsrc_windows_amd64.syso
 package main
 
 import (
@@ -45,9 +38,8 @@ func main() {
 	}
 }
 
-// numericVersion extracts major.minor.patch from versions like v1.2.3,
-// v1.2.3-rc.1 or v1.2.3-4-gabcdef. Anything else (a bare commit hash,
-// "dev") is 0.0.0.0; the string fields still carry the full version.
+// Anything but major.minor.patch gives 0.0.0.0. The string fields still carry
+// the full version.
 func numericVersion(v string) [4]uint16 {
 	var out [4]uint16
 	parts := strings.SplitN(strings.TrimPrefix(v, "v"), ".", 3)
@@ -73,7 +65,6 @@ const (
 	codePage = 0x04b0
 )
 
-// versionInfo encodes a VS_VERSIONINFO structure.
 func versionInfo(in info) []byte {
 	v := numericVersion(in.version)
 	ms := uint32(v[0])<<16 | uint32(v[1])

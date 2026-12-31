@@ -1,5 +1,3 @@
-// Package player locates mpv / mpv.net and hands the terminal over to it, or
-// on Android opens the stream in the mpv app.
 package player
 
 import (
@@ -14,16 +12,14 @@ import (
 	"time"
 )
 
-// ProtocolWhitelist lets lavf's HLS demuxer follow the https URLs inside a
-// local playlist; by default it only allows file,crypto,data for local files.
+// For local playlists, lavf only allows file, crypto and data by default,
+// which blocks the https URLs inside them.
 const ProtocolWhitelist = `--demuxer-lavf-o=protocol_whitelist="file,crypto,data,https,http,tls,tcp"`
 
-// experimentalSubs is appended to the demuxer options when the playlist
-// carries subtitles: lavf's HLS demuxer ignores subtitle renditions
-// ("Can't support the subtitle") unless strict compliance is relaxed.
+// lavf's HLS demuxer ignores subtitle renditions ("Can't support the
+// subtitle") unless strict compliance is relaxed.
 const experimentalSubs = ",strict=experimental"
 
-// Kind identifies the player family.
 type Kind int
 
 const (
@@ -42,20 +38,15 @@ func (k Kind) String() string {
 	return "mpv"
 }
 
-// Player is a resolved player executable. For MPVApp, Path is am, which starts
-// the app.
+// For MPVApp, Path is am, which starts the app.
 type Player struct {
 	Kind Kind
 	Path string
 }
 
-// android is a variable so that tests can act as Android on other systems.
+// A variable so that tests can act as Android on other systems.
 var android = runtime.GOOS == "android"
 
-// Find resolves the player. Explicit paths win; with both given, mpvnet is
-// used on Windows and mpv elsewhere. Otherwise Android uses the mpv app,
-// Windows prefers mpvnet on PATH and falls back to mpv, and other systems use
-// mpv.
 func Find(mpvPath, mpvnetPath string) (*Player, error) {
 	windows := runtime.GOOS == "windows"
 	switch {
@@ -90,7 +81,6 @@ func explicit(k Kind, p string) (*Player, error) {
 	return &Player{Kind: k, Path: resolved}, nil
 }
 
-// lookup searches PATH, then well-known install locations.
 func lookup(name string, extra []string) string {
 	if p, err := exec.LookPath(name); err == nil {
 		return p
@@ -138,18 +128,13 @@ func mpvLocations() []string {
 	return []string{"/usr/local/bin/mpv", "/snap/bin/mpv"}
 }
 
-// Options configure the player command line.
 type Options struct {
-	Title string
-	// Subtitles enables lavf's experimental HLS subtitle support.
+	Title     string
 	Subtitles bool
-	// SubLangs, when set, become --slang so mpv selects them on start.
-	SubLangs []string
-	// Extra are passed through verbatim (arguments after "--").
-	Extra []string
+	SubLangs  []string
+	Extra     []string
 }
 
-// Args builds the full argv (excluding argv[0]) for playlist.
 func (p *Player) Args(playlist string, o Options) []string {
 	lavf := ProtocolWhitelist
 	if o.Subtitles {
@@ -172,13 +157,11 @@ func (p *Player) Args(playlist string, o Options) []string {
 	return append(args, playlist)
 }
 
-// systemShell is the shell Android itself provides.
 var systemShell = "/system/bin/sh"
 
-// command returns the command that starts path. On Android it goes through the
-// system shell: Termux from Google Play can't run its own programs directly,
-// only with its LD_PRELOAD library termux-exec, which the shell loads and Go's
-// execve bypasses.
+// Termux from Google Play can't run its own programs directly, only with its
+// LD_PRELOAD library termux-exec, which the system shell loads and Go's execve
+// bypasses.
 func command(path string, args ...string) *exec.Cmd {
 	if android {
 		return exec.Command(systemShell, append([]string{"-c", `exec "$0" "$@"`, path}, args...)...)
@@ -186,13 +169,9 @@ func command(path string, args ...string) *exec.Cmd {
 	return exec.Command(path, args...)
 }
 
-// Run starts the player attached to this terminal and waits for it, so the
-// shell sees a single command lasting until the player quits. cleanup runs
-// after the player exits. The player's exit code is returned.
-//
-// Interrupts are left to the player (it shares the terminal and receives
-// Ctrl+C itself); if it has not exited a few seconds after one, it is
-// killed, which covers GUI players such as mpv.net.
+// Interrupts are left to the player, which shares the terminal and gets Ctrl+C
+// itself. If it hasn't exited a few seconds after one, it's killed, which
+// covers GUI players such as mpv.net.
 func (p *Player) Run(args []string, cleanup func()) (int, error) {
 	defer cleanup()
 	cmd := command(p.Path, args...)

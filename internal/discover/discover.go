@@ -1,9 +1,3 @@
-// Package discover finds the current Apple Event's master playlist.
-//
-// https://www.apple.com/apple-events/ carries a
-// <meta property="url-json" content="..."> tag pointing at a small JSON
-// document whose videoSrc.hls field is the master playlist of the current
-// event, both while it is live and once it becomes a replay.
 package discover
 
 import (
@@ -17,20 +11,15 @@ import (
 	"strings"
 )
 
-// EventsPage is the Apple Events landing page.
 const EventsPage = "https://www.apple.com/apple-events/"
 
-// UserAgent is sent with every request; Apple serves the same content to
-// browsers and tools, but some CDNs are picky about empty agents.
+// Some CDNs are picky about empty agents.
 const UserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
 
-// Event describes the stream advertised by the events page.
 type Event struct {
-	// URL is the master playlist URL.
 	URL string
-	// State is the page's own state string, e.g. "live" or "vod".
-	State string
-	// Description is the page's meta description (event summary).
+	// The page's own string, such as "live" or "vod".
+	State       string
 	Description string
 }
 
@@ -42,14 +31,11 @@ type urlJSON struct {
 	State string `json:"state"`
 }
 
-// formatHint ends errors about pages that don't look the way Apple's do.
 const formatHint = "Apple may have changed the page; pass --url instead"
 
 var metaTag = regexp.MustCompile(`(?is)<meta\b[^>]*>`)
 var tagAttr = regexp.MustCompile(`(?is)([a-z:-]+)\s*=\s*("[^"]*"|'[^']*')`)
 
-// Find fetches the events page and resolves the current master playlist.
-// When asl is true the American Sign Language version is returned.
 func (f *Fetcher) Find(ctx context.Context, asl bool) (*Event, error) {
 	page, err := f.Fetch(ctx, "the Apple Events page", EventsPage)
 	if err != nil {
@@ -102,8 +88,8 @@ func (f *Fetcher) Find(ctx context.Context, asl bool) (*Event, error) {
 	return ev, nil
 }
 
-// resolveHTTP resolves ref against base and requires an http(s) result, so
-// a page can't point the app at a local file or another scheme.
+// Requires http(s), so a page can't point the app at a local file or another
+// scheme.
 func resolveHTTP(base, ref string) (string, error) {
 	b, err := url.Parse(base)
 	if err != nil {
@@ -120,7 +106,6 @@ func resolveHTTP(base, ref string) (string, error) {
 	return u.String(), nil
 }
 
-// metaContents maps meta tag names/properties (lower-cased) to content.
 func metaContents(page string) map[string]string {
 	out := map[string]string{}
 	for _, tag := range metaTag.FindAllString(page, -1) {

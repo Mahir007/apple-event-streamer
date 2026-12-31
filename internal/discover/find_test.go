@@ -13,8 +13,6 @@ import (
 	"time"
 )
 
-// fakeApple serves the given paths and routes every request to them,
-// whatever host it was for.
 func fakeApple(t *testing.T, pages map[string]string) *Fetcher {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -38,10 +36,10 @@ func (rw rewrite) RoundTrip(r *http.Request) (*http.Response, error) {
 	return http.DefaultTransport.RoundTrip(r)
 }
 
-// realPage and realJSON are www.apple.com/apple-events/ and its url-json
-// document as served in October 2026, after the event (state "vod").
-// TODO: add a copy of both captured while an event is live; the page can
-// only be saved during one.
+// www.apple.com/apple-events/ and its url-json document as served in October
+// 2026, after the event (state "vod").
+// TODO: add a copy of both captured while an event is live; the page can only
+// be saved during one.
 func realPage(t *testing.T) (page, jsonPath, jsonBody string) {
 	t.Helper()
 	p, err := os.ReadFile("testdata/vod-page.html")
@@ -79,9 +77,8 @@ func TestFindRealPage(t *testing.T) {
 	}
 }
 
-// TestFindChangedFormat simulates Apple changing the page or the JSON:
-// every case must end in an error that says so, never a panic or a
-// misleading "no stream yet".
+// Every case must end in an error that says so, never a panic or a misleading
+// "no stream yet".
 func TestFindChangedFormat(t *testing.T) {
 	page, jsonPath, body := realPage(t)
 	noTag := regexp.MustCompile(`(?i)<meta[^>]*url-json[^>]*>`).ReplaceAllString(page, "")

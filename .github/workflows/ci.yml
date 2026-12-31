@@ -5,7 +5,6 @@ on:
     branches: ['**']
     paths-ignore: ['**.md', LICENSE]
   workflow_dispatch:
-  # release.yml runs this to test and build a tagged version.
   workflow_call:
     inputs:
       version:
@@ -13,7 +12,6 @@ on:
         type: string
         required: true
 
-# A newer push to the same branch cancels the run for the older one.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
@@ -22,9 +20,8 @@ permissions:
   contents: read
 
 env:
-  # .go-version pins the Go release used for every build. It also sets the
-  # oldest supported macOS: Go 1.26 is the last release that targets
-  # macOS 12 Monterey (Go 1.27 requires 13). Never switch automatically.
+  # Never switch from .go-version automatically: Go 1.27 needs macOS 13, and
+  # the app supports macOS 12.
   GOTOOLCHAIN: local
 
 jobs:
@@ -42,8 +39,8 @@ jobs:
       - run: make vet lint
       - name: actionlint
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
-      # Only main saves Go caches; branches and tags restore main's, which
-      # keeps the cache storage from filling with duplicates.
+      # Branches and tags only restore main's caches, which keeps the storage
+      # from filling with duplicates.
       - name: Save Go caches
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.setup.outputs.go-cache-hit != 'true'
         uses: actions/cache/save@v6
@@ -57,7 +54,6 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest, android]
-    # Android's tests run in termux-docker on a Linux runner.
     runs-on: ${{ matrix.os == 'android' && 'ubuntu-latest' || matrix.os }}
     timeout-minutes: 10
     steps:
@@ -69,8 +65,7 @@ jobs:
         with:
           cache-name: ${{ matrix.os == 'android' && 'test-android' || 'test' }}
           ndk: ${{ matrix.os == 'android' }}
-      # The fast profile's flags, which `make test` uses too. The Windows
-      # runner has no make.
+      # `make test`, which the Windows runner can't run: it has no make.
       - if: matrix.os != 'android'
         shell: bash
         run: go test -gcflags='all=-N -l' ./...
@@ -162,11 +157,8 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # The checks a user's computer would make: its own tools extract the
-  # archive, and the binary starts and says its version. Each half of the
-  # universal2 binary runs on its own architecture. Android binaries can't run
-  # on a Linux runner, so they run in termux-docker, which has Android's libc
-  # and linker with Termux's tools.
+  # Android binaries can't run on a Linux runner, so they run in termux-docker,
+  # which has Android's libc and linker with Termux's tools.
   check:
     name: check (${{ matrix.name }})
     needs: build

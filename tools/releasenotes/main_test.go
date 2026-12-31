@@ -10,8 +10,7 @@ import (
 
 const url = "https://github.com/me/repo"
 
-// newRepo makes an empty repository and runs git with an author and none of
-// the machine's config, which may sign commits and tags.
+// The machine's git config may sign commits and tags.
 func newRepo(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -40,9 +39,8 @@ func run(t *testing.T, dir string, args ...string) string {
 	return out
 }
 
-// addCommit commits a change with message. The message is passed in a file so
-// that it can have several lines on any system, and the change is the message
-// added to a file, so that git revert has something to undo.
+// The message goes in a file so that it can have several lines on any system.
+// Each commit adds it to a file, so that git revert has something to undo.
 func addCommit(t *testing.T, dir, message string) {
 	t.Helper()
 	file := filepath.Join(t.TempDir(), "message")

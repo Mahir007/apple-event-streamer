@@ -89,8 +89,7 @@ func TestParseRejectsMediaPlaylist(t *testing.T) {
 	}
 }
 
-// TestParseRejectsEmpty covers playlists that arrive empty or cut short,
-// as a broken CDN or a changed URL might serve them.
+// A broken CDN or a changed URL might serve these.
 func TestParseRejectsEmpty(t *testing.T) {
 	for in, want := range map[string]string{
 		"":                       "missing #EXTM3U header",

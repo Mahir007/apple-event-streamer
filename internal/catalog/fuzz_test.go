@@ -8,9 +8,8 @@ import (
 	"github.com/Mahir007/apple-event-streamer/internal/hls"
 )
 
-// FuzzCatalog feeds arbitrary playlists through classification and
-// building. Every playlist the app writes must be one it reads back as the
-// same single stream.
+// Every playlist the app writes must be one it reads back as the same single
+// stream.
 func FuzzCatalog(f *testing.F) {
 	for _, name := range []string{"live.m3u8", "vod.m3u8"} {
 		b, err := os.ReadFile("../hls/testdata/" + name)

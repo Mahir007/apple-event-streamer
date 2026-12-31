@@ -29,8 +29,8 @@ func TestNumericVersion(t *testing.T) {
 	}
 }
 
-// TestLinked links the resource into real Windows executables and reads it
-// back the way Windows does: through the image's resource directory.
+// Reads the resource back the way Windows does, through the image's resource
+// directory.
 func TestLinked(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds two binaries")
@@ -106,8 +106,6 @@ func TestLinked(t *testing.T) {
 	}
 }
 
-// resource follows type › name › language through the resource directory
-// and returns the data the leaf entry points at.
 func resource(t *testing.T, rsrc []byte, sectRVA uint32, ids ...uint32) []byte {
 	t.Helper()
 	le := binary.LittleEndian
@@ -134,8 +132,6 @@ func resource(t *testing.T, rsrc []byte, sectRVA uint32, ids ...uint32) []byte {
 	return rsrc[start : start+size]
 }
 
-// decode walks a VS_VERSIONINFO tree, returning the fixed info and every
-// String and Var value by key.
 func decode(t *testing.T, b []byte) (fixed []byte, values map[string]string) {
 	t.Helper()
 	values = map[string]string{}

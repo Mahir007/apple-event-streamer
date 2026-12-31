@@ -9,8 +9,6 @@ import (
 	"testing"
 )
 
-// minimalELF returns a 64-bit ELF file holding a program header of type ptype
-// over a dynamic table with these tag and value pairs.
 func minimalELF(t *testing.T, ptype elf.ProgType, dyn ...uint64) []byte {
 	t.Helper()
 	const headers = 64 + 56
@@ -115,8 +113,7 @@ func TestRunKeepsMode(t *testing.T) {
 	}
 }
 
-// mustMode returns what a new file with this mode gets on this system, which
-// differs on Windows.
+// File modes differ on Windows.
 func mustMode(t *testing.T, m os.FileMode) os.FileMode {
 	t.Helper()
 	p := filepath.Join(t.TempDir(), "ref")

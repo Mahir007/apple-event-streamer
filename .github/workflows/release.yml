@@ -34,22 +34,18 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
-      # To delete the artifact once the release has its files.
-      actions: write
-      # To attest the archives.
+      actions: write # to delete the artifact
       id-token: write
       attestations: write
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          # The notes list the commits since the previous release's tag.
           fetch-depth: 0
       # actions/checkout replaces the pushed annotated tag with a lightweight
-      # one, which loses the tag message used in the release notes.
+      # one, which has no message for the release notes.
       - name: Fetch tags
         run: git fetch --force --tags origin
-      # For tools/releasenotes. The build job's cache has what it compiles.
       - uses: ./.github/actions/setup
         with:
           cache-name: build
@@ -70,8 +66,7 @@ jobs:
           subject-path: |
             dist/*.tar.xz
             dist/*.zip
-      # A version with a hyphen, such as 1.0.0-beta.1, is a pre-release.
-      # Re-running the job updates the release it created.
+      # The release already exists when the job is re-run.
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

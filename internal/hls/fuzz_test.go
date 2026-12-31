@@ -7,8 +7,6 @@ import (
 	"testing"
 )
 
-// FuzzParse checks that Parse never panics and that anything it accepts is
-// written back as a playlist that parses to the same text again.
 func FuzzParse(f *testing.F) {
 	for _, name := range []string{"live.m3u8", "vod.m3u8"} {
 		b, err := os.ReadFile("testdata/" + name)
@@ -51,7 +49,6 @@ func FuzzParse(f *testing.F) {
 	})
 }
 
-// FuzzParseAttrs checks that attribute lists survive a round trip.
 func FuzzParseAttrs(f *testing.F) {
 	f.Add(`BANDWIDTH=3625094,CODECS="hvc1.2.4.H120.B0,mp4a.40.2",RESOLUTION=1280x720`)
 	f.Add(`A="unterminated`)

@@ -1,5 +1,3 @@
-// Package catalog turns a parsed Apple Events master playlist into a set of
-// selectable streams and builds single-rendition playlists from them.
 package catalog
 
 import (
@@ -13,7 +11,6 @@ import (
 	"github.com/Mahir007/apple-event-streamer/internal/hls"
 )
 
-// Range is the video range with the codec baked in.
 type Range int
 
 const (
@@ -43,7 +40,6 @@ func (r Range) String() string {
 	return "Unknown"
 }
 
-// Detail is a short technical description of the range.
 func (r Range) Detail() string {
 	switch r {
 	case SDR:
@@ -60,7 +56,6 @@ func (r Range) Detail() string {
 	return ""
 }
 
-// ParseRange parses a --range value.
 func ParseRange(s string) (Range, error) {
 	switch strings.ToLower(strings.TrimSpace(s)) {
 	case "sdr", "avc", "h264":
@@ -77,7 +72,6 @@ func ParseRange(s string) (Range, error) {
 	return 0, fmt.Errorf("unknown range %q (want sdr, hevc, hdr10 or dv)", s)
 }
 
-// Audio is the audio format of a stream.
 type Audio int
 
 const (
@@ -102,7 +96,6 @@ func (a Audio) String() string {
 	return "Other"
 }
 
-// ParseAudio parses an --audio value.
 func ParseAudio(s string) (Audio, error) {
 	switch strings.ToLower(strings.TrimSpace(s)) {
 	case "aac", "stereo":
@@ -117,7 +110,6 @@ func ParseAudio(s string) (Audio, error) {
 	return 0, fmt.Errorf("unknown audio %q (want aac or atmos)", s)
 }
 
-// Stream is one selectable video+audio combination.
 type Stream struct {
 	Variant    *hls.Variant
 	Range      Range
@@ -131,21 +123,18 @@ type Stream struct {
 func (s *Stream) Bandwidth() int64        { return s.Variant.Bandwidth() }
 func (s *Stream) AverageBandwidth() int64 { return s.Variant.AverageBandwidth() }
 
-// Catalog holds the streams usable for the chosen audio-description mode.
 type Catalog struct {
 	Master  *hls.Master
 	AD      bool
 	Streams []*Stream
-	// Skipped counts variants that could not be classified.
+	// Variants that couldn't be classified.
 	Skipped int
 
 	groups map[[2]string][]*hls.Media // renditions by type and group ID
 }
 
-// New classifies m's variants. When ad is true only audio-description
-// renditions are considered, otherwise they are excluded. For live
-// playlists that list primary and backup endpoints, the first primary
-// copy of each variant wins.
+// Live playlists list primary and backup endpoints. The first primary copy of
+// each variant wins.
 func New(m *hls.Master, ad bool) *Catalog {
 	c := &Catalog{Master: m, AD: ad, groups: map[[2]string][]*hls.Media{}}
 	for _, md := range m.Media {
@@ -236,8 +225,6 @@ func (c *Catalog) classify(v *hls.Variant) (*Stream, bool) {
 	return s, true
 }
 
-// AudioRenditions returns the audio renditions of v's group that match the
-// catalog's audio-description mode.
 func (c *Catalog) AudioRenditions(v *hls.Variant) []*hls.Media {
 	var out []*hls.Media
 	for _, md := range c.group("AUDIO", v.AudioGroup()) {
@@ -248,8 +235,6 @@ func (c *Catalog) AudioRenditions(v *hls.Variant) []*hls.Media {
 	return out
 }
 
-// group returns the renditions of the given type and group ID, in playlist
-// order.
 func (c *Catalog) group(typ, id string) []*hls.Media { return c.groups[[2]string{typ, id}] }
 
 func isVideoCodec(c string) bool {
@@ -265,9 +250,8 @@ func isDolbyVision(c string) bool {
 	return strings.HasPrefix(c, "dvh") || strings.HasPrefix(c, "dva") || strings.HasPrefix(c, "dav")
 }
 
-// isBackup recognises Apple's backup endpoints: group IDs ending in "-b",
-// "-b" path segments (".../live/2120471-b/...") or "-b" hosts
-// ("events-live-b.apple.com").
+// Apple's backup endpoints have group IDs ending in "-b", "-b" path segments
+// (".../live/2120471-b/...") or "-b" hosts ("events-live-b.apple.com").
 func isBackup(v *hls.Variant) bool {
 	for _, g := range []string{v.AudioGroup(), v.SubtitleGroup()} {
 		if strings.HasSuffix(g, "-b") {
@@ -289,7 +273,7 @@ func isBackup(v *hls.Variant) bool {
 	return false
 }
 
-// Filter narrows the stream list. Nil fields match everything.
+// Nil fields match everything.
 type Filter struct {
 	Range     *Range
 	Audio     *Audio
@@ -304,7 +288,6 @@ func (f Filter) match(s *Stream) bool {
 		(f.MaxHeight == 0 || s.Height <= f.MaxHeight)
 }
 
-// Select returns matching streams, highest bandwidth first.
 func (c *Catalog) Select(f Filter) []*Stream {
 	var out []*Stream
 	for _, s := range c.Streams {
@@ -316,11 +299,8 @@ func (c *Catalog) Select(f Filter) []*Stream {
 	return out
 }
 
-// HasRange reports whether any stream uses r.
 func (c *Catalog) HasRange(r Range) bool { return len(c.Select(Filter{Range: &r})) > 0 }
 
-// AvailableRanges returns the always-offered ranges plus any extra range
-// (such as HLG) present in the playlist.
 func (c *Catalog) AvailableRanges() []Range {
 	out := append([]Range(nil), Ranges...)
 	if c.HasRange(HLG) {
@@ -329,7 +309,6 @@ func (c *Catalog) AvailableRanges() []Range {
 	return out
 }
 
-// Audios returns every audio format present in the catalog, in display order.
 func (c *Catalog) Audios() []Audio {
 	seen := map[Audio]bool{}
 	for _, s := range c.Streams {
@@ -344,7 +323,6 @@ func (c *Catalog) Audios() []Audio {
 	return out
 }
 
-// Heights returns the distinct heights of matching streams, highest first.
 func (c *Catalog) Heights(f Filter) []int {
 	seen := map[int]bool{}
 	var out []int
@@ -358,8 +336,6 @@ func (c *Catalog) Heights(f Filter) []int {
 	return out
 }
 
-// Subtitles returns the subtitle renditions offered alongside streams
-// matching f, one per language.
 func (c *Catalog) Subtitles(f Filter) []*hls.Media {
 	for _, s := range c.Select(f) {
 		if g := s.Variant.SubtitleGroup(); g != "" {
@@ -382,15 +358,13 @@ func uniqueLangs(in []*hls.Media) []*hls.Media {
 	return out
 }
 
-// Subs selects subtitle tracks for the output playlist.
 type Subs struct {
 	Enabled bool
-	// Langs restricts the tracks to these BCP-47 tags; empty means all.
-	// "en" matches "en" and "en-GB"; "zh" matches every Chinese variant.
+	// BCP-47 tags; empty means all. "en" matches "en" and "en-GB"; "zh"
+	// matches every Chinese variant.
 	Langs []string
 }
 
-// Matches reports whether rendition m is selected.
 func (s Subs) Matches(m *hls.Media) bool {
 	if !s.Enabled {
 		return false
@@ -418,8 +392,6 @@ func (s Subs) String() string {
 	return "subtitles: " + strings.Join(s.Langs, ", ")
 }
 
-// Build returns a playlist containing only s, its audio rendition(s) and
-// the requested subtitles. I-frame playlists and backups are dropped.
 func (c *Catalog) Build(s *Stream, subs Subs) (*hls.Master, error) {
 	out := &hls.Master{Version: c.Master.Version, IndependentSegments: c.Master.IndependentSegments}
 	attrs := s.Variant.Attrs.Without("CLOSED-CAPTIONS")
@@ -467,7 +439,6 @@ func (c *Catalog) Build(s *Stream, subs Subs) (*hls.Master, error) {
 	return out, nil
 }
 
-// Describe summarises s for humans, e.g. "Dolby Vision · Dolby Atmos · 2160p · 24.5 Mbps".
 func Describe(s *Stream, ad bool) string {
 	audio := s.Audio.String()
 	if ad {
@@ -476,7 +447,6 @@ func Describe(s *Stream, ad bool) string {
 	return fmt.Sprintf("%s · %s · %s · %s", s.Range, audio, ResolutionLabel(s.Height), Mbps(s.Bandwidth()))
 }
 
-// ResolutionLabel returns e.g. "1080p" or "2160p (4K)".
 func ResolutionLabel(h int) string {
 	switch h {
 	case 0:
@@ -489,5 +459,4 @@ func ResolutionLabel(h int) string {
 	return fmt.Sprintf("%dp", h)
 }
 
-// Mbps formats a bit rate in megabits per second.
 func Mbps(bps int64) string { return fmt.Sprintf("%.1f Mbps", float64(bps)/1e6) }

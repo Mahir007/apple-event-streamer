@@ -110,9 +110,6 @@ func TestPresetsSkipSteps(t *testing.T) {
 	}
 }
 
-// TestHelpWraps checks the whole help shows on a narrow terminal, such as a
-// phone in portrait, and that the wrapped lines don't move the buttons' hitboxes
-// off the buttons.
 func TestHelpWraps(t *testing.T) {
 	old := touch
 	t.Cleanup(func() { touch = old })
@@ -149,7 +146,6 @@ func TestHelpWraps(t *testing.T) {
 	}
 }
 
-// TestWrappedHelpFitsHeight checks a terminal that's both narrow and short.
 func TestWrappedHelpFitsHeight(t *testing.T) {
 	for height := 2; height < 30; height++ {
 		m := newModel(liveCatalog(t), Header{}, Preset{})

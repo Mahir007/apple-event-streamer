@@ -15,8 +15,7 @@ import (
 	"time"
 )
 
-// asAndroid makes this package act as it does on Android, with the test
-// system's shell standing in for Android's.
+// The test system's shell stands in for Android's.
 func asAndroid(t *testing.T) {
 	t.Helper()
 	oldAndroid, oldShell, oldTimeout, oldSettle := android, systemShell, loadTimeout, settleTime
@@ -26,8 +25,6 @@ func asAndroid(t *testing.T) {
 	})
 }
 
-// fakeAm puts a stand-in for am first on PATH. It records its arguments, one
-// per line, and then runs body. It returns the file holding the arguments.
 func fakeAm(t *testing.T, body string) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -55,8 +52,7 @@ func TestFindOnAndroid(t *testing.T) {
 	}
 }
 
-// TestOpenInApp plays the part of the mpv app: am returns at once, then the
-// playlist is fetched, twice, as mpv on the desktop does.
+// mpv on the desktop fetches the playlist twice.
 func TestOpenInApp(t *testing.T) {
 	asAndroid(t)
 	args := fakeAm(t, "")
@@ -154,8 +150,6 @@ func TestAmError(t *testing.T) {
 	}
 }
 
-// TestRunOnAndroid checks that a player started through the system shell gets
-// its arguments unchanged and its exit code is passed on.
 func TestRunOnAndroid(t *testing.T) {
 	asAndroid(t)
 	out := filepath.Join(t.TempDir(), "args")
