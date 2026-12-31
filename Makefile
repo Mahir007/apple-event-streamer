@@ -1,5 +1,5 @@
 BINARY  := apple-event-streamer
-VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+VERSION ?= 0.0.0-dev
 
 # Go has no optimisation level or LTO to turn up. In release, those flags are
 # for the C that cgo compiles for Android.

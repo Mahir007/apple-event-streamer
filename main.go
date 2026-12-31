@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"runtime/debug"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -38,7 +39,9 @@ import (
 const name = "apple-event-streamer"
 
 // Set by the Makefile with -ldflags -X.
-var version = ""
+var version = devVersion
+
+const devVersion = "0.0.0-dev"
 
 type options struct {
 	best, noLaunch, keep, verbose, showVersion bool
@@ -648,13 +651,17 @@ func quoteArgs(args []string) []string {
 }
 
 func buildVersion() string {
-	if version != "" {
+	if version != devVersion {
 		return version
 	}
-	if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" && bi.Main.Version != "(devel)" {
-		return bi.Main.Version
+	// `go install` of a release has the release's version here. A build in a
+	// checkout has one that Go made up from the last tag.
+	bi, ok := debug.ReadBuildInfo()
+	inCheckout := ok && slices.ContainsFunc(bi.Settings, func(s debug.BuildSetting) bool { return s.Key == "vcs" })
+	if ok && !inCheckout && strings.HasPrefix(bi.Main.Version, "v") {
+		return bi.Main.Version[1:]
 	}
-	return "dev"
+	return version
 }
 
 type secondsFlag struct{ d *time.Duration }

@@ -19,7 +19,7 @@ func main() {
 	arch := flag.String("arch", "", "amd64 or arm64")
 	var in info
 	flag.StringVar(&in.name, "name", "", "executable name without .exe")
-	flag.StringVar(&in.version, "version", "", "version string, e.g. v1.2.3")
+	flag.StringVar(&in.version, "version", "", "version string, such as 1.2.3")
 	flag.StringVar(&in.description, "description", "", "FileDescription (shown in Task Manager)")
 	flag.StringVar(&in.company, "company", "", "CompanyName")
 	flag.StringVar(&in.copyright, "copyright", "", "LegalCopyright")
@@ -42,7 +42,7 @@ func main() {
 // the full version.
 func numericVersion(v string) [4]uint16 {
 	var out [4]uint16
-	parts := strings.SplitN(strings.TrimPrefix(v, "v"), ".", 3)
+	parts := strings.SplitN(v, ".", 3)
 	if len(parts) < 3 {
 		return out
 	}

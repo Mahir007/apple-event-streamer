@@ -12,16 +12,12 @@ import (
 
 func TestNumericVersion(t *testing.T) {
 	for v, want := range map[string][4]uint16{
-		"v1.2.3":                 {1, 2, 3, 0},
-		"1.2.3":                  {1, 2, 3, 0},
-		"v1.10.0-rc.1":           {1, 10, 0, 0},
-		"v1.2.3-4-gabcdef-dirty": {1, 2, 3, 0},
-		"v1.2.3+meta":            {1, 2, 3, 0},
-		"482ef6a-dirty":          {},
-		"ci-482ef6a":             {},
-		"dev":                    {},
-		"v1.2":                   {},
-		"v1.2.70000":             {},
+		"1.2.3":               {1, 2, 3, 0},
+		"1.10.0-rc.1+abc1234": {1, 10, 0, 0},
+		"0.0.0-dev":           {},
+		"dev":                 {},
+		"1.2":                 {},
+		"1.2.70000":           {},
 	} {
 		if got := numericVersion(v); got != want {
 			t.Errorf("numericVersion(%q) = %v, want %v", v, got, want)
@@ -37,7 +33,7 @@ func TestLinked(t *testing.T) {
 	}
 	in := info{
 		name:        "app",
-		version:     "v1.2.3-4-gabcdef",
+		version:     "1.2.3-rc.1+abc1234",
 		description: "Test App ▶",
 		company:     "Someone",
 		copyright:   "Copyright © 2026 Someone",
@@ -86,12 +82,12 @@ func TestLinked(t *testing.T) {
 			want := map[string]string{
 				"CompanyName":      "Someone",
 				"FileDescription":  "Test App ▶",
-				"FileVersion":      "v1.2.3-4-gabcdef",
+				"FileVersion":      "1.2.3-rc.1+abc1234",
 				"InternalName":     "app",
 				"LegalCopyright":   "Copyright © 2026 Someone",
 				"OriginalFilename": "app.exe",
 				"ProductName":      "app",
-				"ProductVersion":   "v1.2.3-4-gabcdef",
+				"ProductVersion":   "1.2.3-rc.1+abc1234",
 				"Translation":      "ЉҰ",
 			}
 			for k, v := range want {

@@ -98,10 +98,6 @@ jobs:
           cache-name: build
           packaging: 'true'
 
-      # The archive names and --version keep the tag's v, such as v1.0.0, and
-      # a pre-release or a branch build has the commit too, such as
-      # v1.0.0-rc.1+<commit> or v0.0.0-dev+<commit>. Release candidates and
-      # releases use the release profile, the rest fast.
       - name: Build packages
         id: package
         env:
@@ -113,7 +109,6 @@ jobs:
             profile=release
           fi
           [[ $version != *-* ]] || version+=+$(git rev-parse HEAD | cut -c1-7)
-          version=v$version
           make package VERSION="$version" PROFILE="$profile"
           echo "version=$version" >>"$GITHUB_OUTPUT"
           echo "profile=$profile" >>"$GITHUB_OUTPUT"

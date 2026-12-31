@@ -233,8 +233,8 @@ func TestInstallHeading(t *testing.T) {
 
 func TestDownloads(t *testing.T) {
 	got, err := downloads([]string{
-		"abc  apple-event-streamer_v1.1.0_linux-amd64.tar.xz\n",
-		"def *apple-event-streamer_v1.1.0_windows-arm64.zip\n123  apple-event-streamer_v1.1.0_darwin-universal.tar.xz\n",
+		"abc  apple-event-streamer_1.1.0_linux-amd64.tar.xz\n",
+		"def *apple-event-streamer_1.1.0_windows-arm64.zip\n123  apple-event-streamer_1.1.0_darwin-universal.tar.xz\n",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -244,9 +244,9 @@ func TestDownloads(t *testing.T) {
 		names = append(names, d.name+" | "+d.system+" | "+d.link)
 	}
 	if want := []string{
-		"apple-event-streamer_v1.1.0_windows-arm64.zip | Windows | arm64",
-		"apple-event-streamer_v1.1.0_darwin-universal.tar.xz | macOS | universal",
-		"apple-event-streamer_v1.1.0_linux-amd64.tar.xz | Linux | x64",
+		"apple-event-streamer_1.1.0_windows-arm64.zip | Windows | arm64",
+		"apple-event-streamer_1.1.0_darwin-universal.tar.xz | macOS | universal",
+		"apple-event-streamer_1.1.0_linux-amd64.tar.xz | Linux | x64",
 	}; !slices.Equal(names, want) {
 		t.Errorf("downloads = %q, want %q", names, want)
 	}
@@ -263,7 +263,7 @@ func TestNotes(t *testing.T) {
 		parseCommit(c, "docs: explain --keep-playlist", ""),
 		parseCommit(d, "ci: run the tests", ""),
 	}
-	file := func(target string) string { return "apple-event-streamer_v1.1.0-rc.1+abc1234_" + target }
+	file := func(target string) string { return "apple-event-streamer_1.1.0-rc.1+abc1234_" + target }
 	dl := func(name string) string { return url + "/releases/download/v1.1.0-rc.1/" + name }
 	archives, err := downloads([]string{
 		"1  " + file("linux-amd64.tar.xz") + "\n",

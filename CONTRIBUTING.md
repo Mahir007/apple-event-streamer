@@ -117,7 +117,7 @@ On Android the default player is the mpv app, which works differently:
 - build: every target's archive, with the pinned Go version. Release
   candidates and releases use the release profile, and other builds fast. It
   runs the Linux binary, and keeps the archives for a day as the run's
-  `release-all` artifact. On a branch the version is `v0.0.0-dev+<commit>`.
+  `release-all` artifact. On a branch the version is `0.0.0-dev+<commit>`.
 - check: extracts the macOS, Windows and Android archives and runs the binary,
   on the oldest macOS and Windows runners. Each half of the universal2 binary
   runs on its own architecture. Android's run in `termux-docker`,
@@ -158,7 +158,7 @@ archives, their `.sha256` files and an attestation of where they were built.
 Tags with a `-` (such as `v1.1.0-rc.1`) are marked as pre-releases.
 Pre-releases are `-alpha.N`, `-beta.N` or `-rc.N`, counting from 1, and their
 binaries and archive names have the commit too, such as
-`v1.1.0-rc.1+1a2b3c4`.
+`1.1.0-rc.1+1a2b3c4`.
 
 ```sh
 git tag -a v1.0.0 -m "v1.0.0"
