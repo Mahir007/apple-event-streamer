@@ -16,7 +16,7 @@ jobs:
     steps:
       - id: version
         run: |
-          if [[ ! $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[1-9][0-9]*)?$ ]]; then
+          if [[ ! $GITHUB_REF_NAME =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\.[1-9][0-9]*)?$ ]]; then
             echo "::error::$GITHUB_REF_NAME isn't a version tag, such as v1.0.0, or v1.0.0-alpha.1, -beta.1 or -rc.1 for a pre-release"
             exit 1
           fi
@@ -30,7 +30,7 @@ jobs:
 
   release:
     needs: [version, ci]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # the build job's, whose Go cache this restores
     timeout-minutes: 5
     permissions:
       contents: write
@@ -55,8 +55,9 @@ jobs:
           cache-name: build
       - uses: actions/download-artifact@v8
         with:
-          name: release
+          pattern: release-*
           path: dist
+          merge-multiple: true
       - name: Write the release notes
         run: |
           go run ./tools/releasenotes "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" dist/*.sha256 >"$RUNNER_TEMP/notes.md"
@@ -93,5 +94,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
-            --jq '.artifacts[] | select(.name == "release") | .id' |
+            --jq '.artifacts[] | select(.name | startswith("release-")) | .id' |
             xargs -r -I{} gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/{}"

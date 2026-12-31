@@ -117,10 +117,10 @@ On Android the default player is the mpv app, which works differently:
 - build: every target's archive, with the pinned Go version. Release
   candidates and releases use the release profile, and other builds fast. It
   runs the Linux binary, and keeps the archives for a day as the run's
-  `release` artifact. On a branch the version is `v0.0.0-dev+<commit>`.
-- check: extracts the macOS, Windows and Android archives and runs the binary.
-  On macOS it runs both halves of the universal2 binary, x86_64 through Rosetta,
-  and fails if the runner has no Rosetta. Android's run in `termux-docker`,
+  `release-all` artifact. On a branch the version is `v0.0.0-dev+<commit>`.
+- check: extracts the macOS, Windows and Android archives and runs the binary,
+  on the oldest macOS and Windows runners. Each half of the universal2 binary
+  runs on its own architecture. Android's run in `termux-docker`,
   which has Android's libc and linker with Termux's tools. It has neither
   Android's seccomp filter nor its apps, so playback needs a real device or an
   emulator.
